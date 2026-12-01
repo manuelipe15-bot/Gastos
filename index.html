@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1923">
+<title>Gastos 2027</title>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1923;--bg2:#162030;--bg3:#1e2d40;--card:#192638;--border:#2a3f57;
+    --accent:#00d4aa;--accent2:#0099ff;--danger:#ff4f6d;--warn:#ffb930;
+    --text:#e8f0f8;--muted:#6a8aaa;--mono:'DM Mono',monospace;--sans:'Syne',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100%}
+  .app{max-width:430px;margin:0 auto;padding-bottom:30px}
+  .header{position:sticky;top:0;background:var(--bg);z-index:10;padding-top:14px}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px;border-bottom:1px solid var(--border)}
+  .app-title{font-family:var(--sans);font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .badge{font-size:11px;color:var(--muted);background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 10px}
+  .tabs{display:flex;gap:4px;padding:10px 20px 10px}
+  .tab{flex:1;padding:8px 4px;text-align:center;font-family:var(--sans);font-size:11px;font-weight:700;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;text-transform:uppercase}
+  .tab.active{background:var(--accent);color:#0f1923;border-color:var(--accent)}
+  .screen{padding:4px 20px}
+  .hidden{display:none!important}
+
+  .amount-block{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px 20px;margin-bottom:12px;text-align:center;position:relative;overflow:hidden}
+  .amount-block::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,170,.12),transparent 70%)}
+  .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+  .amount-wrap{display:flex;align-items:center;justify-content:center;gap:4px}
+  .cur{font-family:var(--sans);font-size:22px;font-weight:700;color:var(--muted)}
+  .amount-input{font-family:var(--sans);font-size:36px;font-weight:800;background:transparent;border:none;outline:none;color:var(--text);text-align:center;width:220px;caret-color:var(--accent)}
+  .amount-input::placeholder{color:var(--border)}
+
+  .type-toggle{display:flex;gap:6px;margin-bottom:12px}
+  .type-btn{flex:1;padding:11px 4px;border-radius:14px;border:2px solid var(--border);background:transparent;font-family:var(--sans);font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
+  .type-btn.on-Egreso{background:rgba(255,79,109,.15);border-color:var(--danger);color:var(--danger)}
+  .type-btn.on-Ingreso{background:rgba(0,212,170,.15);border-color:var(--accent);color:var(--accent)}
+  .type-btn.on-Transferencia{background:rgba(0,153,255,.15);border-color:var(--accent2);color:var(--accent2)}
+
+  .field{margin-bottom:10px}
+  .field>label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;padding-left:4px}
+  select,input[type=text],input[type=date]{width:100%;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 16px;font-family:var(--mono);font-size:14px;color:var(--text);outline:none;appearance:none;-webkit-appearance:none}
+  select:focus,input:focus{border-color:var(--accent)}
+  select option{background:var(--bg3)}
+  .sw{position:relative}
+  .sw::after{content:'▾';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:12px}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pills{display:flex;flex-wrap:wrap;gap:6px}
+  .pill{padding:7px 12px;border-radius:30px;border:1px solid var(--border);font-size:11px;color:var(--muted);background:var(--card);cursor:pointer;white-space:nowrap}
+  .pill.on{background:rgba(0,153,255,.18);border-color:var(--accent2);color:var(--accent2)}
+  .check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 12px 4px}
+  .check input{width:18px;height:18px;accent-color:var(--accent)}
+
+  .btn{width:100%;padding:15px;border-radius:16px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));font-family:var(--sans);font-size:16px;font-weight:800;color:#0f1923;cursor:pointer;margin-top:4px}
+  .btn:disabled{opacity:.5}
+  .btn:active{transform:scale(.97)}
+
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-90px);background:var(--accent);color:#0f1923;font-family:var(--sans);font-weight:700;font-size:13px;padding:11px 22px;border-radius:40px;z-index:999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.error{background:var(--danger);color:#fff}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+  .card-title{font-family:var(--sans);font-size:13px;font-weight:800;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .card-title small{font-family:var(--mono);font-weight:400;color:var(--muted);font-size:11px}
+  .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .kv:last-child{border-bottom:none}
+  .kv b{font-family:var(--sans)}
+  .big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+  .big div{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px}
+  .big .v{font-family:var(--sans);font-weight:800;font-size:14px;margin-top:3px}
+  .green{color:var(--accent)} .red{color:var(--danger)} .blue{color:var(--accent2)}
+  .cat{padding:8px 0;border-bottom:1px solid var(--border)}
+  .cat:last-child{border-bottom:none}
+  .cat-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+  .cat-top b{font-family:var(--sans);font-size:13px}
+  .bar{height:6px;background:var(--bg3);border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:4px}
+  .cat-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+  .rec{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:11px;margin-bottom:8px}
+  .ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .ico.Egreso{background:rgba(255,79,109,.15)} .ico.Ingreso{background:rgba(0,212,170,.15)} .ico.Transferencia{background:rgba(0,153,255,.15)}
+  .info{flex:1;min-width:0}
+  .concepto{font-family:var(--sans);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .amt{font-family:var(--sans);font-size:14px;font-weight:800;flex-shrink:0}
+  .amt.Egreso{color:var(--danger)} .amt.Ingreso{color:var(--accent)} .amt.Transferencia{color:var(--accent2)}
+  .del{background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;line-height:1.7}
+  .loading{text-align:center;color:var(--muted);padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-inner">
+      <span class="app-title">$ Gastos 2027</span>
+      <span class="badge" id="badge">conectado ✓</span>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-t="form">+ Nuevo</button>
+      <button class="tab" data-t="resumen">Resumen</button>
+      <button class="tab" data-t="recientes">Recientes</button>
+      <button class="tab" data-t="ajustes" style="flex:0 0 44px">⚙️</button>
+    </div>
+  </div>
+
+  <!-- NUEVO -->
+  <div class="screen" id="s-form">
+    <div class="amount-block">
+      <div class="lbl">Monto (COP)</div>
+      <div class="amount-wrap"><span class="cur">$</span>
+        <input class="amount-input" type="text" id="fMonto" placeholder="0" inputmode="numeric" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="type-toggle">
+      <button class="type-btn on-Egreso" data-tipo="Egreso">📤 Egreso</button>
+      <button class="type-btn" data-tipo="Ingreso">📥 Ingreso</button>
+      <button class="type-btn" data-tipo="Transferencia">🔄 Transf.</button>
+    </div>
+
+    <div class="field"><label>Fecha</label><input type="date" id="fFecha"></div>
+
+    <div class="field" id="wCat"><label>Categoría</label>
+      <div class="sw"><select id="fCat"><option value="">— elegir —</option></select></div>
+    </div>
+
+    <div class="field hidden" id="wSub"><label>Subcategoría</label><div class="pills" id="pills"></div></div>
+
+    <div class="row-2">
+      <div class="field"><label id="lblBol">Bolsillo</label>
+        <div class="sw"><select id="fBol"><option value="">— elegir —</option></select></div>
+      </div>
+      <div class="field hidden" id="wDest"><label>Destino</label>
+        <div class="sw"><select id="fDest"><option value="">— elegir —</option></select></div>
+      </div>
+    </div>
+
+    <div class="field"><label>Concepto</label><input type="text" id="fConc" placeholder="ej: Almuerzo SLB, Uber oficina…" autocomplete="off"></div>
+    <div class="field"><label>Notas (opcional)</label><input type="text" id="fNotas" placeholder="comentario libre…" autocomplete="off"></div>
+    <label class="check" id="wReemb"><input type="checkbox" id="fReemb"> Es un reembolso / me devolvieron plata</label>
+
+    <button class="btn" id="btnSave">Guardar →</button>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="screen hidden" id="s-resumen"><div class="loading">Cargando…</div></div>
+
+  <!-- AJUSTES -->
+  <div class="screen hidden" id="s-ajustes">
+    <div class="card"><div class="card-title">⚙️ Conexión con tu Google Sheet</div>
+      <div class="field"><label>URL de la app web (termina en /exec)</label><input type="text" id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+      <button class="btn" id="btnCfg">Guardar y conectar</button>
+      <div class="cat-sub" style="margin-top:10px;line-height:1.6">Se guarda solo en este celular. No pegues esta URL en GitHub ni la compartas.</div>
+    </div>
+  </div>
+
+  <!-- RECIENTES -->
+  <div class="screen hidden" id="s-recientes"><div class="loading">Cargando…</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const EMOJI={'Ahorro/Inversión':'💰','Arriendo':'🏘','Carro':'🚗','Comida fuera':'🍽','Compras personales':'🛍','Cuidado personal y salud':'💊','Deudas/Créditos':'💳','Entretenimiento':'🎉','Hogar':'🏠','Mercado':'🛒','Regalos y celebraciones':'🎁','Servicios':'💡','Suscripciones':'📱','Trámites y otros':'📄','Transporte':'🚕','Viajes':'✈️','Sueldo':'💵','Otro':'📦'};
+let L=null, tipo='Egreso', sub='';
+const $=id=>document.getElementById(id);
+const cop=n=>(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('es-CO');
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast'+(err?' error':'');requestAnimationFrame(()=>t.classList.add('show'));setTimeout(()=>t.classList.remove('show'),2600)}
+function opts(sel,arr){sel.innerHTML='<option value="">— elegir —</option>'+arr.map(x=>`<option>${x}</option>`).join('')}
+
+// Monto con separador de miles
+$('fMonto').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('es-CO'):''});
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  ['form','resumen','recientes','ajustes'].forEach(s=>$('s-'+s).classList.toggle('hidden',s!==t));
+  if(t==='recientes')loadRecientes();
+}
+
+document.querySelectorAll('.type-btn').forEach(b=>b.onclick=()=>setTipo(b.dataset.tipo));
+function setTipo(t){
+  tipo=t;
+  document.querySelectorAll('.type-btn').forEach(b=>b.className='type-btn'+(b.dataset.tipo===t?' on-'+t:''));
+  const tr=t==='Transferencia';
+  $('wCat').classList.toggle('hidden',tr); $('wDest').classList.toggle('hidden',!tr);
+  $('wReemb').classList.toggle('hidden',t!=='Egreso');
+  $('lblBol').textContent=tr?'Sale de':'Bolsillo';
+  if(L)opts($('fCat'),t==='Ingreso'?L.ingreso:L.egreso);
+  $('fCat').value=''; renderPills();
+}
+
+$('fCat').onchange=renderPills;
+function renderPills(){
+  sub=''; const c=$('fCat').value; const list=(L&&L.sub[c])||[];
+  $('wSub').classList.toggle('hidden',!list.length||tipo!=='Egreso');
+  $('pills').innerHTML=list.map(s=>`<span class="pill" data-s="${s}">${s}</span>`).join('');
+  document.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{
+    sub=p.classList.contains('on')?'':p.dataset.s;
+    document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('on',x.dataset.s===sub));
+  });
+}
+
+$('btnSave').onclick=()=>{
+  let monto=Number($('fMonto').value.replace(/\D/g,''));
+  if(!monto)return toast('⚠️ Ingresa un monto',1);
+  if(tipo!=='Transferencia'&&!$('fCat').value)return toast('⚠️ Elige categoría',1);
+  if(!$('fBol').value)return toast('⚠️ Elige el bolsillo',1);
+  if(tipo==='Transferencia'&&!$('fDest').value)return toast('⚠️ Elige el destino',1);
+  if(tipo==='Transferencia'&&$('fDest').value===$('fBol').value)return toast('⚠️ Origen y destino iguales',1);
+  if(tipo==='Egreso'&&$('fReemb').checked)monto=-monto;
+  const r={tipo,monto,fecha:$('fFecha').value||hoy(),categoria:$('fCat').value,subcategoria:sub,
+    bolsillo:$('fBol').value,destino:$('fDest').value,concepto:$('fConc').value.trim(),notas:$('fNotas').value.trim()};
+  const b=$('btnSave'); b.disabled=true; b.textContent='Guardando…';
+  call('guardar',[r],()=>{
+      toast('✓ Guardado — '+cop(monto));
+      $('fMonto').value='';$('fConc').value='';$('fNotas').value='';$('fReemb').checked=false;
+      $('fCat').value='';renderPills();$('fFecha').value=hoy();
+      b.disabled=false;b.textContent='Guardar →';
+      loadResumen();
+    },e=>{toast('⚠️ '+e.message,1);b.disabled=false;b.textContent='Guardar →'});
+};
+
+// Llama a la API de Apps Script (POST text/plain → sin preflight CORS)
+let CFG={};try{CFG=JSON.parse(localStorage.getItem('gastosCfg')||'{}')}catch(_){}
+function call(fn,args,ok,fail){
+  if(!CFG.url){fail({message:'Falta configurar la conexión en ⚙️'});return}
+  const body={api:fn};
+  if(fn==='guardar')body.data=args[0];
+  if(fn==='eliminar'){body.row=args[0];body.ts=args[1]}
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),25000);
+  fetch(CFG.url,{method:'POST',body:JSON.stringify(body),signal:ctl.signal,redirect:'follow'})
+    .then(r=>r.text()).then(t=>{
+      clearTimeout(timer);let j;
+      try{j=JSON.parse(t)}catch(_){throw new Error('Respuesta inválida. Revisa que la implementación tenga acceso "Cualquier persona".')}
+      if(!j.ok)throw new Error(j.error);ok(j.data);
+    }).catch(err=>{clearTimeout(timer);fail({message:err.name==='AbortError'?'El servidor no responde, intenta de nuevo':(err.message==='Failed to fetch'?'No se pudo conectar. Revisa la URL y el acceso "Cualquier persona".':err.message)})});
+}
+const errBox=(id,e)=>$(id).innerHTML=`<div class="empty">⚠️ ${e.message||e}<br><br><button class="btn" style="max-width:220px" onclick="${id==='s-resumen'?'boot()':'loadRecientes()'}">Reintentar</button></div>`;
+
+function loadResumen(useBoot){
+    $('s-resumen').innerHTML='<div class="loading">Actualizando…</div>';
+  call('getResumen',[],renderResumen,e=>errBox('s-resumen',e));
+}
+function renderResumen(d){
+  const bol=d.bolsillos.map(b=>`<div class="kv"><span>${b.nombre}</span><b>${cop(b.valor)}</b></div>`).join('');
+  const cats=d.categorias.filter(c=>c.presupuesto||c.gastado).map(c=>{
+    const p=Math.min(Math.max(c.pct,0),1)*100, col=c.pct>1?'var(--danger)':c.pct>=.8?'var(--warn)':'var(--accent)';
+    return `<div class="cat"><div class="cat-top"><b>${EMOJI[c.nombre]||'•'} ${c.nombre}</b><span class="${c.disponible<0?'red':'green'}">${cop(c.disponible)}</span></div>
+      <div class="bar"><i style="width:${p}%;background:${col}"></i></div>
+      <div class="cat-sub">Gastado ${cop(c.gastado)} de ${cop(c.presupuesto)} · ${Math.round(c.pct*100)}%</div></div>`}).join('');
+  $('s-resumen').innerHTML=`
+    <div class="card"><div class="card-title">💳 Mis bolsillos <small onclick="loadResumen()" style="cursor:pointer">↻ actualizar</small></div>${bol}
+      <div class="kv"><span><b>✅ Saldo real disponible</b></span><b class="${d.saldoReal<0?'red':'green'}">${cop(d.saldoReal)}</b></div>
+      <div class="kv"><span>🤝 Más lo que me deben</span><b>${cop(d.masMeDeben)}</b></div></div>
+    <div class="big">
+      <div><div class="lbl">Ingresos</div><div class="v green">${cop(d.ingresos)}</div></div>
+      <div><div class="lbl">Egresos</div><div class="v red">${cop(d.egresos)}</div></div>
+      <div><div class="lbl">Saldo mes</div><div class="v ${d.saldoMes<0?'red':'blue'}">${cop(d.saldoMes)}</div></div></div>
+    <div class="card"><div class="card-title">🧾 Presupuesto disponible <small>${d.mes}</small></div>${cats}</div>`;
+}
+
+function loadRecientes(){
+  $('s-recientes').innerHTML='<div class="loading">Cargando…</div>';
+  call('getRecientes',[],list=>{
+    if(!list.length){$('s-recientes').innerHTML='<div class="empty">📭<br>Aún no hay movimientos desde la app.</div>';return}
+    $('s-recientes').innerHTML=list.map(r=>{
+      const ico=r.tipo==='Transferencia'?'🔄':(EMOJI[r.categoria]||(r.tipo==='Ingreso'?'📥':'📤'));
+      const det=r.tipo==='Transferencia'?`${r.bolsillo} → ${r.destino}`:`${r.categoria}${r.sub?' · '+r.sub:''} · ${r.bolsillo}`;
+      const sig=r.tipo==='Egreso'?'-':r.tipo==='Ingreso'?'+':'';
+      const [y,m,dd]=(r.fecha||'--').split('-');
+      return `<div class="rec"><div class="ico ${r.tipo}">${ico}</div>
+        <div class="info"><div class="concepto">${r.concepto||r.categoria||'Transferencia'}</div>
+        <div class="meta">${det}</div><div class="meta">${dd}/${m}/${y}</div></div>
+        <div class="amt ${r.tipo}">${sig}${cop(r.monto)}</div>
+        <button class="del" onclick="borrar(${r.row},${r.ts})">✕</button></div>`}).join('');
+  },e=>errBox('s-recientes',e));
+}
+
+function borrar(row,ts){
+  if(!confirm('¿Borrar este movimiento?'))return;
+  call('eliminar',[row,ts],()=>{toast('🗑 Borrado');loadRecientes()},e=>toast('⚠️ '+e.message,1));
+}
+
+// Inicio: usa las listas guardadas en el cel (aparecen al instante) y luego actualiza
+$('fFecha').value=hoy();
+function initListas(l){L=l;const c=$('fCat').value;opts($('fBol'),l.bolsillos);opts($('fDest'),l.bolsillos);setTipo(tipo)}
+function setBadge(t,c){$('badge').textContent=t;$('badge').style.color=c||''}
+function boot(){
+  setBadge('conectando…');
+  call('boot',[],d=>{
+    initListas(d.listas);renderResumen(d.resumen);setBadge('conectado ✓','var(--accent)');
+    try{localStorage.setItem('gastosListas',JSON.stringify(d.listas))}catch(_){}
+  },e=>{setBadge('sin conexión','var(--danger)');toast('⚠️ '+e.message,1);errBox('s-resumen',e)});
+}
+try{const c=JSON.parse(localStorage.getItem('gastosListas')||'null');if(c)initListas(c)}catch(_){}
+$('cUrl').value=CFG.url||'';
+$('btnCfg').onclick=()=>{
+  CFG={url:$('cUrl').value.trim()};
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(CFG.url))return toast('⚠️ La URL debe terminar en /exec',1);
+  try{localStorage.setItem('gastosCfg',JSON.stringify(CFG))}catch(_){}
+  tab('form');boot();
+};
+if(CFG.url)boot();else{setBadge('sin configurar','var(--warn)');tab('ajustes')}
+</script>
+</body>
+</html>
