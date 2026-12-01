@@ -51,6 +51,11 @@
   .pills{display:flex;flex-wrap:wrap;gap:6px}
   .pill{padding:7px 12px;border-radius:30px;border:1px solid var(--border);font-size:11px;color:var(--muted);background:var(--card);cursor:pointer;white-space:nowrap}
   .pill.on{background:rgba(0,153,255,.18);border-color:var(--accent2);color:var(--accent2)}
+  .fav-wrap{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;scrollbar-width:none}
+  .fav-wrap::-webkit-scrollbar{display:none}
+  .fav{flex-shrink:0;padding:9px 13px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:var(--mono);font-size:12px;cursor:pointer;white-space:nowrap}
+  .fav:active,.fav.on{border-color:var(--accent);background:rgba(0,212,170,.12)}
+  .link{background:none;border:none;color:var(--muted);font-family:var(--mono);font-size:12px;cursor:pointer;display:block;margin:12px auto 0;text-decoration:underline}
   .check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 12px 4px}
   .check input{width:18px;height:18px;accent-color:var(--accent)}
 
@@ -110,6 +115,9 @@
 
   <!-- NUEVO -->
   <div class="screen" id="s-form">
+    <div class="lbl" id="favLbl" style="padding-left:4px">⚡ Frecuentes</div>
+    <div class="fav-wrap" id="favs"></div>
+
     <div class="amount-block">
       <div class="lbl">Monto (COP)</div>
       <div class="amount-wrap"><span class="cur">$</span>
@@ -145,6 +153,7 @@
     <label class="check" id="wReemb"><input type="checkbox" id="fReemb"> Es un reembolso / me devolvieron plata</label>
 
     <button class="btn" id="btnSave">Guardar →</button>
+    <button class="link" id="btnFav">⭐ Guardar esto como frecuente</button>
   </div>
 
   <!-- RESUMEN -->
@@ -221,7 +230,7 @@ $('btnSave').onclick=()=>{
   call('guardar',[r],()=>{
       toast('✓ Guardado — '+cop(monto));
       $('fMonto').value='';$('fConc').value='';$('fNotas').value='';$('fReemb').checked=false;
-      $('fCat').value='';renderPills();$('fFecha').value=hoy();
+      $('fCat').value='';renderPills();$('fFecha').value=hoy();document.querySelectorAll('.fav').forEach(x=>x.classList.remove('on'));
       b.disabled=false;b.textContent='Guardar →';
       loadResumen();
     },e=>{toast('⚠️ '+e.message,1);b.disabled=false;b.textContent='Guardar →'});
@@ -232,7 +241,7 @@ let CFG={};try{CFG=JSON.parse(localStorage.getItem('gastosCfg')||'{}')}catch(_){
 function call(fn,args,ok,fail){
   if(!CFG.url){fail({message:'Falta configurar la conexión en ⚙️'});return}
   const body={api:fn};
-  if(fn==='guardar')body.data=args[0];
+  if(fn==='guardar'||fn==='addFrecuente')body.data=args[0];
   if(fn==='eliminar'){body.row=args[0];body.ts=args[1]}
   const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),25000);
   fetch(CFG.url,{method:'POST',body:JSON.stringify(body),signal:ctl.signal,redirect:'follow'})
@@ -249,21 +258,22 @@ function loadResumen(useBoot){
   call('getResumen',[],renderResumen,e=>errBox('s-resumen',e));
 }
 function renderResumen(d){
-  const bol=d.bolsillos.map(b=>`<div class="kv"><span>${b.nombre}</span><b>${cop(b.valor)}</b></div>`).join('');
-  const cats=d.categorias.filter(c=>c.presupuesto||c.gastado).map(c=>{
+  const cats=d.categorias.filter(c=>c.presupuesto||c.gastado);
+  const totP=cats.reduce((a,c)=>a+c.presupuesto,0), totG=cats.reduce((a,c)=>a+c.gastado,0), disp=totP-totG;
+  const pctT=totP?Math.min(Math.max(totG/totP,0),1)*100:0;
+  const list=cats.map(c=>{
     const p=Math.min(Math.max(c.pct,0),1)*100, col=c.pct>1?'var(--danger)':c.pct>=.8?'var(--warn)':'var(--accent)';
-    return `<div class="cat"><div class="cat-top"><b>${EMOJI[c.nombre]||'•'} ${c.nombre}</b><span class="${c.disponible<0?'red':'green'}">${cop(c.disponible)}</span></div>
+    return `<div class="cat"><div class="cat-top"><b>${EMOJI[c.nombre]||'•'} ${c.nombre}</b><b class="${c.disponible<0?'red':'green'}">${cop(c.disponible)}</b></div>
       <div class="bar"><i style="width:${p}%;background:${col}"></i></div>
-      <div class="cat-sub">Gastado ${cop(c.gastado)} de ${cop(c.presupuesto)} · ${Math.round(c.pct*100)}%</div></div>`}).join('');
+      <div class="cat-sub">Gastado ${cop(c.gastado)} de ${cop(c.presupuesto)}</div></div>`}).join('');
   $('s-resumen').innerHTML=`
-    <div class="card"><div class="card-title">💳 Mis bolsillos <small onclick="loadResumen()" style="cursor:pointer">↻ actualizar</small></div>${bol}
-      <div class="kv"><span><b>✅ Saldo real disponible</b></span><b class="${d.saldoReal<0?'red':'green'}">${cop(d.saldoReal)}</b></div>
-      <div class="kv"><span>🤝 Más lo que me deben</span><b>${cop(d.masMeDeben)}</b></div></div>
-    <div class="big">
-      <div><div class="lbl">Ingresos</div><div class="v green">${cop(d.ingresos)}</div></div>
-      <div><div class="lbl">Egresos</div><div class="v red">${cop(d.egresos)}</div></div>
-      <div><div class="lbl">Saldo mes</div><div class="v ${d.saldoMes<0?'red':'blue'}">${cop(d.saldoMes)}</div></div></div>
-    <div class="card"><div class="card-title">🧾 Presupuesto disponible <small>${d.mes}</small></div>${cats}</div>`;
+    <div class="card" style="text-align:center">
+      <div class="lbl">Presupuesto disponible · ${d.mes}</div>
+      <div style="font-family:var(--sans);font-weight:800;font-size:30px;margin:4px 0 8px" class="${disp<0?'red':'green'}">${cop(disp)}</div>
+      <div class="bar"><i style="width:${pctT}%;background:${totG>totP?'var(--danger)':'var(--accent2)'}"></i></div>
+      <div class="cat-sub">Gastado ${cop(totG)} de ${cop(totP)} · <span onclick="boot()" style="cursor:pointer;text-decoration:underline">↻ actualizar</span></div>
+    </div>
+    <div class="card">${list}</div>`;
 }
 
 function loadRecientes(){
@@ -290,7 +300,34 @@ function borrar(row,ts){
 
 // Inicio: usa las listas guardadas en el cel (aparecen al instante) y luego actualiza
 $('fFecha').value=hoy();
-function initListas(l){L=l;const c=$('fCat').value;opts($('fBol'),l.bolsillos);opts($('fDest'),l.bolsillos);setTipo(tipo)}
+function initListas(l){L=l;opts($('fBol'),l.bolsillos);opts($('fDest'),l.bolsillos);setTipo(tipo);renderFavs()}
+function renderFavs(){
+  const f=(L&&L.frecuentes)||[];
+  $('favLbl').classList.toggle('hidden',!f.length);$('favs').classList.toggle('hidden',!f.length);
+  $('favs').innerHTML=f.map((x,i)=>`<button class="fav" data-i="${i}">${x.nombre}</button>`).join('');
+  document.querySelectorAll('.fav').forEach(b=>b.onclick=()=>usarFav(f[+b.dataset.i],b));
+}
+function usarFav(x,btn){
+  setTipo(x.tipo);
+  if(x.tipo!=='Transferencia'){$('fCat').value=x.categoria;renderPills();
+    if(x.sub){const p=document.querySelector(`.pill[data-s="${x.sub}"]`);if(p)p.click()}}
+  if(x.bolsillo)$('fBol').value=x.bolsillo;
+  $('fConc').value=x.concepto||'';
+  $('fMonto').value=x.monto?Number(x.monto).toLocaleString('es-CO'):'';
+  document.querySelectorAll('.fav').forEach(b=>b.classList.toggle('on',b===btn));
+  if(!x.monto){$('fMonto').focus()}
+  toast(x.monto?'Revisa y dale Guardar':'Escribe el monto y Guardar');
+}
+$('btnFav').onclick=()=>{
+  if(tipo!=='Transferencia'&&!$('fCat').value)return toast('⚠️ Elige al menos la categoría',1);
+  const conc=$('fConc').value.trim();
+  const nombre=prompt('Nombre del botón (puedes poner un emoji al inicio):',(EMOJI[$('fCat').value]||'⭐')+' '+(conc||$('fCat').value||'Transferencia'));
+  if(!nombre)return;
+  const fijo=Number($('fMonto').value.replace(/\D/g,''));
+  const usarMonto=fijo?confirm('¿Guardar también el monto '+cop(fijo)+'? (Cancelar = monto vacío)'):false;
+  const f={nombre:nombre.trim(),tipo,categoria:tipo==='Transferencia'?'':$('fCat').value,sub,concepto:conc,monto:usarMonto?fijo:'',bolsillo:$('fBol').value};
+  call('addFrecuente',[f],list=>{L.frecuentes=list;renderFavs();try{localStorage.setItem('gastosListas',JSON.stringify(L))}catch(_){};toast('⭐ Frecuente agregado')},e=>toast('⚠️ '+e.message,1));
+};
 function setBadge(t,c){$('badge').textContent=t;$('badge').style.color=c||''}
 function boot(){
   setBadge('conectando…');
